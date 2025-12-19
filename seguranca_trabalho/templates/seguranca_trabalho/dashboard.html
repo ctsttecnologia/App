@@ -1,0 +1,122 @@
+{% extends "seguranca_trabalho/_base_sst.html" %}
+{% load static %}
+{% load i18n %}
+
+{% block title %}Dashboard de Segurança do Trabalho{% endblock %}
+
+{% block sst_content %}
+<div class="container-fluid py-4">
+    <div class="page-header mb-4 border-bottom pb-3">
+        <div>
+            <h1 class="h2 fw-bold">Segurança do Trabalho</h1>
+            <p class="text-muted mb-0">Visão geral e acesso rápido aos módulos de SST.</p>
+        </div>
+    </div>
+    
+    <div class="row g-4 mb-5">
+        <div class="col-lg-3 col-md-6">
+            <div class="card kpi-card h-100 border-0 shadow-sm rounded-3">
+                <div class="card-body d-flex align-items-center">
+                    <div class="icon-circle bg-primary-subtle text-primary"><i class="bi bi-shield-check"></i></div>
+                    <div class="ms-3">
+                        <h3 class="kpi-value fw-bold">{{ total_equipamentos_ativos|default:"0" }}</h3>
+                        <p class="kpi-label text-muted mb-0">Equipamentos Ativos</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="card kpi-card h-100 border-0 shadow-sm rounded-3">
+                <div class="card-body d-flex align-items-center">
+                    <div class="icon-circle bg-success-subtle text-success"><i class="bi bi-file-person-fill"></i></div>
+                    <div class="ms-3">
+                        <h3 class="kpi-value fw-bold">{{ fichas_ativas|default:"0" }}</h3>
+                        <p class="kpi-label text-muted mb-0">Fichas de EPI Ativas</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="card kpi-card h-100 border-0 shadow-sm rounded-3">
+                <div class="card-body d-flex align-items-center">
+                    <div class="icon-circle bg-warning-subtle text-warning"><i class="bi bi-pen-fill"></i></div>
+                    <div class="ms-3">
+                        <h3 class="kpi-value fw-bold">{{ entregas_pendentes_assinatura|default:"0" }}</h3>
+                        <p class="kpi-label text-muted mb-0">Entregas p/ Assinar</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="card kpi-card h-100 border-0 shadow-sm rounded-3">
+                <div class="card-body d-flex align-items-center">
+                    <div class="icon-circle bg-danger-subtle text-danger"><i class="bi bi-calendar-x"></i></div>
+                    <div class="ms-3">
+                        <h3 class="kpi-value fw-bold">{{ epis_vencendo_em_30_dias|default:"0" }}</h3>
+                        <p class="kpi-label text-muted mb-0">EPIs Vencendo (30d)</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <div class="col-12">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h5 class="card-title">Matriz de EPI por Função</h5>
+                    {% if matriz_labels and matriz_data %}
+                        <div class="chart-container" style="position: relative; height:400px; width:100%">
+                            <canvas id="matrizChart"></canvas>
+                        </div>
+                    {% else %}
+                        <p class="text-center text-muted mt-5">Não há dados na Matriz de EPI por Função para gerar o gráfico.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cards de Navegação (Acesso Rápido) -->
+    {% include "seguranca_trabalho/partials/_acesso_rapido.html" %}
+
+</div>
+{% endblock sst_content %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Verifica se os dados do gráfico da matriz existem
+    {% if matriz_labels and matriz_data %}
+        const matrizCtx = document.getElementById('matrizChart').getContext('2d');
+        new Chart(matrizCtx, {
+            type: 'bar',
+            data: {
+                // Usa os dados JSON passados pela view
+                labels: {{ matriz_labels|safe }},
+                datasets: [{
+                    label: 'Nº de EPIs por Função',
+                    data: {{ matriz_data|safe }},
+                    backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                indexAxis: 'y', // Deixa as barras na horizontal para melhor leitura
+                scales: {
+                    x: {
+                        beginAtZero: true
+                    }
+                },
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        });
+    {% endif %}
+});
+</script>
+{% endblock extra_js %}
+

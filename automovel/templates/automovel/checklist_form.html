@@ -1,0 +1,156 @@
+
+{% extends "base.html" %}
+{% load static crispy_forms_tags %}
+
+{% block title %}Checklist de Veículo{% endblock %}
+
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/automovel/automovel_styles.css' %}">
+<style>
+    /* Seus estilos aqui... (mantidos da resposta anterior) */
+    .photo-uploader {
+        border: 1px dashed #ccc; border-radius: .75rem; padding: 1rem; text-align: center; cursor: pointer;
+        background-color: #b2d7fbff; min-height: 150px; display: flex; align-items: center;
+        justify-content: center; position: relative; overflow: hidden;
+    }
+    .photo-uploader:hover { background-color: #e9ecef; border-color: #adb5bd; }
+    .photo-uploader .upload-text { color: #6c757d; }
+    .photo-uploader .upload-icon { font-size: 2.5rem; color: #6c757d; }
+    .photo-uploader img.preview { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+    #signatureCanvas { border: 2px solid #c5d5e6ff; width: 60%; height: 200px; touch-action: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    {% include "partials/_page_header.html" with title="Checklist de Veículo: "|add:agendamento.carro.placa %}
+    {% include "partials/_messages.html" %}
+    <form method="post" enctype="multipart/form-data" id="checklistForm" novalidate>
+        {% csrf_token %}
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+                
+                    <div class="col-md-6">{{ form.tipo|as_crispy_field }}</div>
+                    <div class="col-md-6">{{ form.data_hora|as_crispy_field }}</div>
+
+                    {% if 'km_inicial' in form.fields %}
+                        <div class="col-md-6 mt-3">{{ form.km_inicial|as_crispy_field }}</div>
+                    {% endif %}
+
+                    {% if 'km_final' in form.fields %}
+                        <div class="col-md-6 mt-3">{{ form.km_final|as_crispy_field }}</div>
+                    {% endif %}
+                
+
+                <div class="accordion" id="vistoriaAccordion">
+                    
+                    {% for section in form_sections %}
+                    <div class="accordion-item">
+                        <h2 class="accordion-header" id="heading-{{ section.id }}">
+                            <button class="accordion-button {% if not forloop.first %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#collapse-{{ section.id }}" aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}" aria-controls="collapse-{{ section.id }}">
+                                {{ section.title }}
+                            </button>
+                        </h2>
+                        <div id="collapse-{{ section.id }}" class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" aria-labelledby="heading-{{ section.id }}" data-bs-parent="#vistoriaAccordion">
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        {{ section.status_field|as_crispy_field }}
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Foto</label>
+                                        <div class="photo-uploader" data-input-id="{{ section.photo_field.id_for_label }}">
+                                            <div class="upload-text">
+                                                <i class="bi bi-camera-fill upload-icon"></i>
+                                                <p>Toque para adicionar foto</p>
+                                            </div>
+                                            <img class="preview d-none" />
+                                        </div>
+                                        <div class="d-none">{{ section.photo_field }}</div>
+                                        {% for error in section.photo_field.errors %}
+                                            <div class="invalid-feedback d-block">{{ error }}</div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+
+                </div>
+
+                <div class="row mt-4">
+                    <div class="col-md-12">{{ form.observacoes_gerais|as_crispy_field }}</div>
+                </div>
+
+                <div class="mt-4">
+                    <h5>Assinatura do Responsável</h5>
+                    <canvas id="signatureCanvas"></canvas>
+                    {{ form.assinatura }} <button type="button" id="clearSignature" class="btn btn-sm btn-outline-danger mt-2"><i class="bi bi-eraser"></i> Limpar</button>
+                    {% for error in form.assinatura.errors %}
+                        <div class="invalid-feedback d-block">{{ error }}</div>
+                    {% endfor %}
+                    {{ usuario.get_full_name }} - {{ usuario.cargo }}
+                </div>
+            </div>
+
+            <div class="card-footer text-end">
+                <a href="{% url 'automovel:agendamento_detail' agendamento.id %}" class="btn btn-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-circle me-1"></i>Salvar Checklist</button>
+            </div>
+        </div>
+    </form>
+</div>    
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/signature_pad@4.0.0/dist/signature_pad.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.photo-uploader').forEach(uploader => {
+        const inputId = uploader.dataset.inputId;
+        const input = document.getElementById(inputId);
+        if (!input) return;
+        
+        const previewImg = uploader.querySelector('img.preview');
+        const uploadText = uploader.querySelector('.upload-text');
+        
+        uploader.addEventListener('click', () => input.click());
+
+        input.addEventListener('change', event => {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    previewImg.src = e.target.result;
+                    previewImg.classList.remove('d-none');
+                    uploadText.classList.add('d-none');
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+    });
+
+    const canvas = document.getElementById('signatureCanvas');
+    const signaturePad = new SignaturePad(canvas, { penColor: "rgb(0, 0, 0)" });
+    function resizeCanvas() {
+        const ratio = Math.max(window.devicePixelRatio || 1, 1);
+        canvas.width = canvas.offsetWidth * ratio;
+        canvas.height = canvas.offsetHeight * ratio;
+        canvas.getContext("2d").scale(ratio, ratio);
+        signaturePad.clear();
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+    document.getElementById('clearSignature').addEventListener('click', () => signaturePad.clear());
+    document.getElementById('checklistForm').addEventListener('submit', function(e) {
+        if (!signaturePad.isEmpty()) {
+            document.getElementById('id_assinatura').value = signaturePad.toDataURL('image/png');
+        }
+    });
+});
+</script>
+{% endblock %}
+

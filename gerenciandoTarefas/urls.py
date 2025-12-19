@@ -1,0 +1,77 @@
+# Ficheiro 1: O seu urls.py PRINCIPAL (gerenciandoTarefas/urls.py)
+#
+# Este ficheiro está CORRETO. Ele define o prefixo 'logradouro/'
+# e inclui as URLs da sua aplicação.
+
+# gerenciandoTarefas/urls.py
+
+from django.contrib import admin
+from django.urls import path, include
+from django.conf import settings
+from django.conf.urls.static import static
+from django.shortcuts import redirect
+from django.contrib.auth.decorators import login_required
+
+# Adicione esta view simples para redirecionar
+def home_redirect(request):
+    if request.user.is_authenticated:
+        return redirect('usuario:profile')
+    else:
+        return redirect('usuario:login')
+
+
+# Adicione esta importação para a sua ProfileView
+from usuario.views import ProfileView 
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+
+    # A Rota raiz ('/') agora aponta para a sua ProfileView
+    # Esta será a sua página inicial/dashboard após o login
+    path('', ProfileView.as_view(), name='home'), 
+
+    # Rotas das apps com seus prefixos
+    path('contas/', include('usuario.urls', namespace='usuario')), # Onde está o seu CustomLoginView
+    path('logradouro/', include('logradouro.urls')),
+    path('cliente/', include('cliente.urls')),
+    path('tarefas/', include('tarefas.urls', namespace='tarefas')),
+    path('seguranca/', include('seguranca_trabalho.urls', namespace='seguranca_trabalho')),
+    path('suprimentos/', include('suprimentos.urls', namespace='suprimentos')),
+    path('departamento_pessoal/', include('departamento_pessoal.urls', namespace='departamento_pessoal')),
+    path('gestao_riscos/', include('gestao_riscos.urls', namespace='gestao_riscos')),  
+    path('treinamentos/', include('treinamentos.urls')),
+    path('automovel/', include('automovel.urls')),
+    path('atas/', include('ata_reuniao.urls')),
+    path('ferramentas/', include('ferramentas.urls', namespace='ferramentas')),
+    path('core/', include('core.urls')),
+    path('controle_de_telefone/', include('controle_de_telefone.urls')),
+    path('select2/', include('django_select2.urls')),
+    ####path('chat/', include('chat.urls')),
+    path('arquivos/', include('arquivos.urls')),
+    path('documentos/', include('documentos.urls', namespace='documentos')),
+
+    # Isso permite usar o namespace "dashboard:..."
+    path('dashboard/', include('dashboard.urls')),
+    # API URLs
+    #path('api/', include('api.urls')),
+    #path('api/auth/', include('dj_rest_auth.urls')),
+
+   
+]
+
+
+# Configuração para servir arquivos de mídia e estáticos
+if settings.DEBUG:
+    urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+# Definição da variável que o Django usará para qualquer erro 404 na aplicação.
+# Fica no mesmo nível do urlpatterns, não dentro dele.
+handler404 = 'core.views.error_404_view'
+handler500 = 'core.views.error_500_view' # Para erros internos do servidor
+handler403 = 'core.views.error_403_view' # Para erros de permissão negada
+
+# Configuração global
+admin.site.site_header = "Sistema de Gestão Integrada"
+admin.site.site_title = "Dashboard"
+admin.site.index_title = "Painel de Controle"

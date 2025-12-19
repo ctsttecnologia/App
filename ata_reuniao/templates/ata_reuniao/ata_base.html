@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load static widget_tweaks %}
+
+{# 1. Define o título específico desta seção da página #}
+{% block title %}Gestão de Atas - {{ block.super }}{% endblock %}
+
+{# 2. Adiciona o CSS específico para esta seção #}
+{% block extra_css %}
+    <link rel="stylesheet" type="text/css" href="{% static 'cssata/styles.css' %}">
+{% endblock extra_css %}
+
+{# Inclui o template de mensagens de alerta #}
+{% include "partials/_messages.html" %}
+
+{# 3. Preenche o bloco de conteúdo principal herdado do base.html #}
+{% block content %}
+<div class="container-fluid">
+    
+    {# Cria um submenu consistente com o resto do site #}
+    <div class="subnav-atas mb-4 p-3 bg-body-tertiary rounded-3 border sticky-top" style="top: 60px; z-index: 1020;">
+        <ul class="nav nav">
+            <li class="nav-item">
+                <a href="#" class="nav-link"> 
+                    <i class="bi bi-speedometer2 me-1"></i> Painel de Atas
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#" class="nav-link active"> 
+                    <i class="bi bi-list-ul me-1"></i> Lista de Atas
+                </a>  
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'ata_reuniao_create' %}" class="nav-link">
+                    <i class="bi bi-plus-circle me-1"></i> Nova Ata
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    {# 4. Bloco para o conteúdo específico das páginas de "Atas" (ex: a tabela de atas) #}
+    {% block atas_content %}
+    
+        {% endblock atas_content %}
+
+</div>
+{% endblock content %}
+
+{# 5. Bloco para adicionar JavaScript específico se necessário #}
+{% block extra_js %}
+    {% endblock extra_js %}

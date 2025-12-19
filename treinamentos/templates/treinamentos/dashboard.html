@@ -1,0 +1,203 @@
+
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard de Treinamentos{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'csstreinamento/dashboard_styles.css' %}">
+{% endblock %}
+
+
+{% block content %}
+<div class="container py-4">
+
+    {# Cabeçalho da página #}
+    <header class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+        <h2 class="h3 mb-0">
+            <i class="bi bi-speedometer2 me-2"></i>Dashboard de Treinamentos
+        </h2>
+        <a href="{% url 'treinamentos:lista_treinamentos' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-list-check me-1"></i> Ver Lista de Treinamentos
+        </a>
+    </header>
+
+    {# Seção de Métricas Rápidas #}
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-4 mb-4">
+        <div class="col">
+            <div class="stat-card h-100 border-start border-primary border-4 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted text-uppercase small">Total de Treinamentos</div>
+                    <div class="fs-2 fw-bold">{{ total_treinamentos }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="stat-card h-100 border-start border-success border-4 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted text-uppercase small">Total de Participantes</div>
+                    <div class="fs-2 fw-bold">{{ total_participantes }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="stat-card h-100 border-start border-info border-4 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted text-uppercase small">Em Andamento</div>
+                    <div class="fs-2 fw-bold">{{ em_andamento }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="stat-card h-100 border-start border-warning border-4 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted text-uppercase small">Investimento Total</div>
+                    <div class="fs-2 fw-bold">R$ {{ total_custo|floatformat:2 }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# Seção de Gráficos #}
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-header bg-body-tertiary">Treinamentos por Área</div>
+                <div class="card-body"><div class="chart-container"><canvas id="chartArea"></canvas></div></div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-header bg-body-tertiary">Status dos Treinamentos</div>
+                <div class="card-body"><div class="chart-container"><canvas id="chartStatus"></canvas></div></div>
+            </div>
+        </div>
+        <div class="col-12">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-header bg-body-tertiary">Custo por Área</div>
+                <div class="card-body"><div class="chart-container"><canvas id="chartCusto"></canvas></div></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock content %}
+
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js/dist/chart.umd.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    let chartInstances = [];
+    let dashboardData;
+
+    // 1. Carrega e analisa os dados do Django de forma segura
+    try {
+        // CORREÇÃO: Usando escapejs para prevenir problemas de sintaxe JavaScript
+        dashboardData = JSON.parse('{{ dashboard_data_json|escapejs }}');
+
+        // Verificação adicional para garantir que os dados foram carregados como um objeto válido
+        if (typeof dashboardData !== 'object' || dashboardData === null) {
+            throw new Error("Os dados do dashboard não são um objeto válido.");
+        }
+
+    } catch (e) {
+        console.error("Falha ao carregar ou analisar os dados JSON do Django. Verifique se a variável 'dashboard_data_json' está sendo passada corretamente pela view.", e);
+        
+        // Fallback para dados vazios caso ocorra um erro
+        dashboardData = {
+            area: [],
+            status: [],
+            custo: []
+        };
+    }
+
+    // 2. Função para obter as cores e fontes dinâmicas com base no tema
+    const getDynamicChartOptions = () => {
+        const isDarkMode = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+        return {
+            fontColor: isDarkMode ? 'rgba(255, 255, 255, 0.8)' : '#6c757d',
+            gridColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
+        };
+    };
+    
+    // 3. Função principal para inicializar todos os gráficos
+    const initCharts = () => {
+        // Garante que gráficos antigos sejam destruídos antes de criar novos
+        chartInstances.forEach(chart => chart.destroy());
+        chartInstances = [];
+
+        const dynamicOptions = getDynamicChartOptions();
+        
+        // Mapeamento de dados com verificações de segurança
+        const areaLabels = dashboardData.area ? dashboardData.area.map(item => item.nome_legivel) : [];
+        const areaValues = dashboardData.area ? dashboardData.area.map(item => item.total) : [];
+
+        const statusLabels = dashboardData.status ? dashboardData.status.map(item => item.nome_legivel) : [];
+        const statusValues = dashboardData.status ? dashboardData.status.map(item => item.total) : [];
+
+        const custoLabels = dashboardData.custo ? dashboardData.custo.map(item => item.nome_legivel) : [];
+        const custoValues = dashboardData.custo ? dashboardData.custo.map(item => item.total) : [];
+
+        const createChart = (canvasId, config) => {
+            const ctx = document.getElementById(canvasId);
+            if (ctx) {
+                chartInstances.push(new Chart(ctx, config));
+            }
+        };
+        
+        // Gráfico 1: Por Área (Pizza)
+        if (areaLabels.length > 0) {
+            createChart('chartArea', {
+                type: 'pie',
+                data: { labels: areaLabels, datasets: [{ data: areaValues, backgroundColor: ['#0d6efd', '#198754', '#ffc107', '#dc3545', '#0dcaf0'] }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: dynamicOptions.fontColor } } } }
+            });
+        }
+
+        // Gráfico 2: Por Status (Rosquinha)
+        if (statusLabels.length > 0) {
+            createChart('chartStatus', {
+                type: 'doughnut',
+                data: { labels: statusLabels, datasets: [{ data: statusValues, backgroundColor: ['#6c757d', '#0d6efd', '#dc3545', '#198754'] }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: dynamicOptions.fontColor } } } }
+            });
+        }
+
+        // Gráfico 3: Custo por Área (Linha)
+        if (custoLabels.length > 0) {
+            createChart('chartCusto', {
+                type: 'line',
+                data: {
+                    labels: custoLabels,
+                    datasets: [{ label: 'Custo (R$)', data: custoValues, borderColor: '#0d6efd', backgroundColor: 'rgba(13, 110, 253, 0.1)', fill: true, tension: 0.1 }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { color: dynamicOptions.fontColor }, grid: { color: dynamicOptions.gridColor } },
+                        x: { ticks: { color: dynamicOptions.fontColor }, grid: { color: dynamicOptions.gridColor } }
+                    }
+                }
+            });
+        }
+    };
+
+    // 4. Observador para a mudança de tema
+    // Este observador detecta quando o atributo 'data-bs-theme' muda no <html> e recria os gráficos.
+    const themeObserver = new MutationObserver((mutations) => {
+        mutations.forEach(mutation => {
+            if (mutation.type === 'attributes' && mutation.attributeName === 'data-bs-theme') {
+                initCharts();
+            }
+        });
+    });
+    
+    themeObserver.observe(document.documentElement, { attributes: true });
+
+    // 5. Execução Inicial
+    initCharts();
+});
+</script>
+{% endblock extra_js %}

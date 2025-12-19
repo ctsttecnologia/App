@@ -1,0 +1,33 @@
+{% extends 'usuario/base_usuario.html' %}
+
+{% block title %}Lista de Filiais{% endblock %}
+
+{% block usuario_content %}
+<div class="card shadow-sm">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="h4 mb-0">Filiais Cadastradas</h2>
+        <a href="{% url 'usuario:filial_create' %}" class="btn btn-primary">Nova Filial</a>
+    </div>
+    <div class="card-body">
+        <table class="table table-hover">
+            <thead><tr><th>Nome da Filial</th><th>Ações</th></tr></thead>
+            <tbody>
+                {% for filial in filiais %}
+                <tr>
+                    <td>{{ filial.nome }}</td>
+                    <td>
+                        <a href="{% url 'usuario:filial_update' filial.pk %}" class="btn btn-sm btn-outline-primary">Editar</a>
+                        <a href="{% url 'usuario:filial_delete' filial.pk %}" class="btn btn-sm btn-outline-danger">Excluir</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+    <script src="{% url 'admin:jsi18n' %}"></script>
+    {{ form.media.js }}
+{% endblock %}

@@ -1,0 +1,144 @@
+
+{% extends "base.html" %}
+{% load static widget_tweaks %}
+{% load ata_extras %}
+
+
+{% block title %}Lista de Atas de Reunião{% endblock %}
+
+{# Inclui o template de mensagens de alerta #}
+{% include "partials/_messages.html" %}
+
+{% block content %}
+<div class="container-box">
+    <div class="container-fluid">
+        <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+            <h1 class="h2">Atas de Reunião</h1>
+            <div>
+                <a href="{% url 'ata_reuniao:ata_reuniao_create' %}" class="btn btn-primary shadow-sm">
+                    <i class="bi bi-plus-circle me-1"></i> Nova Ata
+                </a>
+                <a href="{% url 'ata_reuniao:ata_reuniao_dashboard' %}" class="btn btn-info shadow-sm text-white">
+                    <i class="bi bi-bar-chart-line me-1"></i> Painel
+                </a>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <form method="get" class="d-flex flex-wrap align-items-center gap-3">
+                    <h5 class="mb-0 me-2"><i class="bi bi-filter"></i> Filtros</h5>
+                    
+                    <div class="flex-grow-1">
+                        <select name="contrato" class="form-select form-select-sm">
+                            <option value="">Todos os Contratos</option>
+                            {% for contrato in contratos %}
+                                <option value="{{ contrato.id }}" {% if current_contrato == contrato.id|stringformat:"s" %}selected{% endif %}>{{ contrato.nome }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="flex-grow-1">
+                        <select name="status" class="form-select form-select-sm">
+                            <option value="">Todos os Status</option>
+                            {% for key, value in view.model.Status.choices %}
+                                <option value="{{ key }}" {% if current_status == key %}selected{% endif %}>{{ value }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="flex-grow-1">
+                        <select name="coordenador" class="form-select form-select-sm">
+                            <option value="">Todos os Coordenadores</option>
+                            {% for coord in coordenadores %}
+                                <option value="{{ coord.id }}" {% if current_coordenador == coord.id|stringformat:"s" %}selected{% endif %}>
+                                    {{ coord.get_full_name|default:coord.username }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-dark">Aplicar</button>
+                    <a href="{% url 'ata_reuniao:ata_reuniao_list' %}" class="btn btn-sm btn-outline-secondary">Limpar</a>
+                </form>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover table-striped mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Titulo</th>
+                            <th>Contrato</th>
+                            <th>Coordenador</th>
+                            <th>Natureza</th>
+                            <th>Responsável</th>
+                            <th>Entrada</th>
+                            <th>Prazo</th>
+                            <th class="text-center">Status</th>
+                            <th class="text-end">Ações</th>
+                        </tr>
+                    </thead>
+                        <tbody>
+                            {% for ata in atas %}
+                            <tr>
+                                <td>{{ ata.id }}</td>
+                                <td>{{ ata.titulo|truncatechars:25 }}</td>
+                                <td>{{ ata.contrato.nome|truncatechars:25 }}</td>
+                                <td>{{ ata.coordenador|truncatechars:20 }}</td>
+                                <td>{{ ata.get_natureza_display }}</td>
+                                <td>{{ ata.responsavel|truncatechars:20 }}</td>
+                                <td>{{ ata.entrada|date:"d/m/Y" }}</td>
+                                <td>{{ ata.prazo|date:"d/m/Y"|default:"-" }}</td>
+                                <td class="text-center">
+                                    <span class="badge rounded-pill {% status_badge ata.status %}">{{ ata.get_status_display }}</span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        
+                                        <a href="{% url 'ata_reuniao:ata_reuniao_detail' ata.pk %}" class="btn btn-outline-primary" title="Ver Detalhes">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+
+                                        <a href="{% url 'ata_reuniao:ata_reuniao_update' ata.pk %}" class="btn btn-outline-secondary" title="Editar">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        
+                                        <a href="{% url 'ata_reuniao:ata_confirm_delete' ata.pk %}" class="btn btn-outline-danger" title="Excluir">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            {% endfor %}
+                        </tbody>
+                </table>
+            </div>
+
+             {% if is_paginated %}
+            <div class="card-footer bg-white">
+                <nav aria-label="Paginação">
+                    <ul class="pagination justify-content-center mb-0">
+                        {% if page_obj.has_previous %}
+                            <li class="page-item"><a class="page-link" href="?page=1&status={{ current_status }}&natureza={{ current_natureza }}&contrato={{ current_contrato }}">&laquo;</a></li>
+                            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&status={{ current_status }}&natureza={{ current_natureza }}&contrato={{ current_contrato }}">Anterior</a></li>
+                        {% endif %}
+                        
+                        <li class="page-item active" aria-current="page"><span class="page-link">{{ page_obj.number }}</span></li>
+                        
+                        {% if page_obj.has_next %}
+                            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&status={{ current_status }}&natureza={{ current_natureza }}&contrato={{ current_contrato }}">Próxima</a></li>
+                            <li class="page-item"><a class="page-link" href="?page={{ page_obj.paginator.num_pages }}&status={{ current_status }}&natureza={{ current_natureza }}&contrato={{ current_contrato }}">&raquo;</a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% if is_paginated %}
+        {% include "partials/pagination.html" %}
+    {% endif %}
+</div>
+</div>
+{% endblock %}

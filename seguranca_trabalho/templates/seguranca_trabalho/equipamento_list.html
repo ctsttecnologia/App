@@ -1,0 +1,107 @@
+{% extends "seguranca_trabalho/_base_sst.html" %}
+{% block title %}Catálogo de Equipamentos (EPIs){% endblock %}
+
+{% block sst_content %}
+<div class="d-flex page-header mb-4 align-items-center justify-content-between">
+    <div>
+        <h1 class="h2">Catálogo de Equipamentos (EPIs)</h1>
+        <p class="text-muted">Gerencie os tipos de equipamentos disponíveis no sistema.</p>
+    </div>    
+    <div>
+        <a href="{% url 'seguranca_trabalho:equipamento_create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i> Adicionar Equipamento
+        </a>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th scope="col">Nome / Modelo</th>
+                        <th scope="col">Fornecedor</th>
+                        <th scope="col">Fabricante</th>
+                        <th scope="col">CA</th>
+                        <th scope="col">Validade do CA</th>
+                        <th scope="col" class="text-center">Status</th>
+                        <th scope="col" class="text-end">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for equipamento in equipamentos %}
+                    <tr>
+                        <td>
+                            <a href="{{ equipamento.get_absolute_url }}" class="fw-bold text-decoration-none">{{ equipamento.nome }}</a>
+                            <small class="d-block text-muted">{{ equipamento.modelo|default:"" }}</small>
+                        </td>
+                        <td>
+                            {% if equipamento.fornecedor %}
+                                {{ equipamento.fornecedor.nome_fantasia|default:equipamento.fornecedor.razao_social }}
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </td>
+                        <td>{{ equipamento.fabricante.nome|default:"N/A" }}</td>
+                        <td>{{ equipamento.certificado_aprovacao|default:"-" }}</td>
+                        <td>
+                            {% if equipamento.data_validade_ca %}
+                                {{ equipamento.data_validade_ca|date:"d/m/Y" }}
+                            {% else %}
+                                <span class="text-muted">N/A</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-center">
+                            {% if equipamento.ativo %}
+                                <span class="badge bg-success-subtle text-success-emphasis rounded-pill">Ativo</span>
+                            {% else %}
+                                <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">Inativo</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <a href="{{ equipamento.get_absolute_url }}" class="btn btn-sm btn-outline-secondary" title="Ver Detalhes"><i class="bi bi-eye"></i></a>
+                            <a href="{% url 'seguranca_trabalho:equipamento_update' equipamento.pk %}" class="btn btn-sm btn-outline-primary" title="Editar"><i class="bi bi-pencil-fill"></i></a>
+                            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal-{{ equipamento.pk }}" title="Excluir"><i class="bi bi-trash-fill"></i></button>
+                        </td>
+                    </tr>
+                    
+                    <div class="modal fade" id="deleteModal-{{ equipamento.pk }}" tabindex="-1" aria-labelledby="deleteModalLabel-{{ equipamento.pk }}" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h5 class="modal-title" id="deleteModalLabel-{{ equipamento.pk }}">Confirmar Exclusão</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body">
+                                    Tem certeza de que deseja excluir o equipamento <strong>"{{ equipamento }}"</strong>? Esta ação não pode ser desfeita.
+                                </div>
+                                <div class="modal-footer">
+                                    <form method="post" action="{% url 'seguranca_trabalho:equipamento_delete' equipamento.pk %}">
+                                        {% csrf_token %}
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                        <button type="submit" class="btn btn-danger">Sim, Excluir</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-4">
+                            <p class="mb-1">Nenhum equipamento cadastrado.</p>
+                            <a href="{% url 'seguranca_trabalho:equipamento_create' %}" class="btn btn-sm btn-primary">Cadastre o primeiro!</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card-footer">
+        {% include 'partials/pagination.html' %}
+    </div>
+</div>
+{% endblock %}
+
+

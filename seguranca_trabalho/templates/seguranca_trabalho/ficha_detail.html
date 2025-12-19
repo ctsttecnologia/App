@@ -1,0 +1,126 @@
+{% extends "seguranca_trabalho/_base_sst.html" %}
+{% load static %}
+{% load widget_tweaks %}
+
+{% block title %}Ficha de EPI de {{ ficha.funcionario.nome_completo }}{% endblock %}
+
+{% block sst_content %}
+<div id="ficha-imprimivel">
+    <div class="page-header mb-4 d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="h2">Ficha de Controle de EPIs</h1>
+            <p class="text-muted mb-0">
+                Funcionário: <strong>{{ ficha.funcionario.nome_completo }}</strong><br>
+                Cargo: <strong>{{ ficha.funcionario.cargo.nome }}</strong>
+            </p>
+        </div>
+        <div>
+            {% if user.is_superuser or user.is_gerente or user.is_administrador or user.is_coordenador or user.is_assistente %}
+                <a href="{% url 'seguranca_trabalho:ficha_pdf_template' ficha.pk %}" class="btn btn-outline-secondary btn-sm" target="_blank">Gerar PDF</a>
+            {% endif %}
+           {% if user.is_superuser or user.is_gerente or user.is_administrador %}    
+                <a href="{% url 'seguranca_trabalho:ficha_delete' ficha.pk %}" class="btn btn-outline-danger btn-sm">Excluir Ficha</a>
+            {% endif %}
+        </div>
+    </div>
+    {% if user.is_superuser or user.is_gerente or user.is_administrador or user.is_coordenador or user.is_assistente %}
+        <div class="card shadow-sm mb-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-plus-circle me-2"></i>Registrar Nova Entrega</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" action="">
+                    {% csrf_token %}
+                    <div class="row align-items-end">
+                        <div class="col-md-6">
+                            <label for="{{ form.equipamento.id_for_label }}" class="form-label">Equipamento (EPI)</label>
+                            {{ form.equipamento }}
+                        </div>
+                        <div class="col-md-3">
+                            <label for="{{ form.quantidade.id_for_label }}" class="form-label">Quantidade</label>
+                            {{ form.quantidade }}
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-primary w-100">Adicionar à Ficha</button>
+                        </div>
+                    </div>
+                    {% if form.errors %}
+                    <div class="alert alert-danger mt-3 small p-2">
+                        <strong>Erro ao adicionar:</strong>
+                        {{ entrega_form.non_field_errors }}
+                        {{ entrega_form.equipamento.errors }}
+                        {{ entrega_form.quantidade.errors }}
+                    </div>
+                {% endif %}
+            </form>
+        </div>
+    {% endif %}    
+
+    <h4 class="mt-4">Histórico de Entregas</h4>
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th scope="col">Equipamento (EPI)</th>
+                        <th scope="col">Data Entrega</th>
+                        <th scope="col">Data Devolução</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="text-end">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entrega in ficha.entregas.all %}
+                    <tr>
+                        <td>
+                            <strong>{{ entrega.equipamento.nome }}</strong><br>
+                            <small class="text-muted">CA: {{ entrega.equipamento.certificado_aprovacao }}</small>
+                        </td>
+                        <td>{{ entrega.data_entrega|date:"d/m/Y"|default:"—" }}</td>
+                        <td>{{ entrega.data_devolucao|date:"d/m/Y"|default:"—" }}</td>
+                        
+                        {% if not entrega.assinatura_recebimento and not entrega.assinatura_imagem %}
+                            <td><span class="badge bg-warning text-dark">Pendente Assinatura</span></td>
+                            <td class="text-end">
+                                <button type="button" class="btn btn-warning btn-sm" 
+                                        data-bs-toggle="modal" 
+                                        data-bs-target="#assinaturaModal"
+                                        data-form-url="{% url 'seguranca_trabalho:entrega_sign' entrega.pk %}"  {# Ajuste o nome da URL se for diferente #}
+                                        data-funcionario-nome="{{ ficha.funcionario.nome_completo }}">
+                                    <i class="fas fa-signature me-1"></i> Assinar
+                                </button>
+                            </td>
+                        {% elif not entrega.data_devolucao %}
+                            <td><span class="badge bg-success">Entregue</span></td>
+                            <td class="text-end">
+                                <form method="post" action="{% url 'seguranca_trabalho:entrega_return' entrega.pk %}" class="d-inline" onsubmit="return confirm('Deseja realmente registrar a devolução deste item?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-info btn-sm">
+                                        <i class="bi bi-arrow-return-left"></i> Devolver
+                                    </button>
+                                </form>
+                            </td>
+                        {% else %}
+                            <td><span class="badge bg-secondary">Devolvido</span></td>
+                            <td class="text-end">
+                                <span class="text-muted fst-italic">Concluído</span>
+                            </td>
+                        {% endif %}
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center py-4">Nenhuma entrega registrada para esta ficha ainda.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% include 'seguranca_trabalho/partials/_modal_assinatura.html' %}
+{% endblock sst_content %}
+
+{% block extra_js %}
+    <script src="{% static 'js/script_assinatura.js' %}"></script>
+{% endblock extra_js %}

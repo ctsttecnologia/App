@@ -1,0 +1,66 @@
+{% extends "automovel/_base_automovel.html" %}
+{% load static %}
+{% load widget_tweaks %}
+
+{% block title %}Lista de Veículos{% endblock %}
+
+{% block extra_css %}
+    {# Carrega a folha de estilos dedicada para a aplicação automóvel #}
+    <link rel="stylesheet" href="{% static 'css/automovel/automovel_styles.css' %}">
+{% endblock %}
+
+{% block automovel_content %}
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div class="align-items-left mb-4">
+            <h1 class="h2 mb-0">Gerenciar Veículos</h1>
+        </div>
+        <div class="d-flex space-between mb-3">
+            <a href="{% url 'automovel:dashboard' %}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i>
+            </a>
+            <a href="{% url 'automovel:gerar_relatorio_excel' tipo='agendamentos' %}" class="btn btn-success">
+                <i class="bi bi-file-earmark-excel me-1"></i> Exportar para Excel
+            </a>
+            <a href="{% url 'automovel:carro_create' %}" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i> Adicionar Veículo
+            </a>
+        </div>
+    </div>
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <form method="get" class="d-flex">
+                    <input type="text" name="search" class="form-control me-2" placeholder="Pesquisar por placa, modelo, marca..." value="{{ request.GET.search }}">
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i></button>
+                </form>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    {% for carro in carros %}
+                        <a href="{% url 'automovel:carro_detail' carro.id %}" class="list-group-item list-group-item-action">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h5 class="mb-1">{{ carro.marca }} {{ carro.modelo }}</h5>
+                                <small>
+                                    <span class="badge rounded-pill {% if carro.disponivel %}text-bg-success{% else %}text-bg-secondary{% endif %}">
+                                        {% if carro.disponivel %}Disponível{% else %}Indisponível{% endif %}
+                                    </span>
+                                </small>
+                            </div>
+                            <p class="mb-1"><strong>Placa:</strong> {{ carro.placa }} | <strong>Ano:</strong> {{ carro.ano }}</p>
+                            <small class="text-muted">Próxima manutenção: {{ carro.data_proxima_manutencao|date:"d/m/Y"|default:"Não definida" }}</small>
+                        </a>
+                    {% empty %}
+                        <div class="list-group-item">
+                            <p class="text-center mb-0 py-4">Nenhum carro encontrado.</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% if is_paginated %}
+        {% include 'partials/pagination.html' %}
+    {% endif %}
+</div>
+{% endblock %}
+

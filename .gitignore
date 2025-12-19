@@ -1,0 +1,20 @@
+# Django
+*.log
+.settings
+settings.py
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Arquivo gerados pelo projeto
+/media/
+/midia/
+/staticfiles/
+
+# Ambiente Virtual
+/venv/
+/env/
+.env-
+.env    

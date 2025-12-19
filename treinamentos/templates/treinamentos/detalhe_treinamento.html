@@ -1,0 +1,183 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Detalhes do Treinamento: {{ treinamento.nome }}{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'css/treinamentos/detalhe_treinamento_styles.css' %}">
+{% endblock %}
+
+
+{% block content %}
+<div class="container py-4">
+
+    {# Cabeçalho da página #}
+    <header class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 pb-2 border-bottom">
+        <div>
+            <h2 class="h3 mb-1">{{ treinamento.nome }}</h2>
+            <p class="text-muted mb-2 mb-md-0">Detalhes do treinamento e lista de participantes.</p>
+        </div>
+        <div class="btn-toolbar" role="toolbar">
+            <div class="btn-group me-2" role="group">
+                <a href="{% url 'treinamentos:lista_treinamentos' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> Voltar
+                </a>
+            </div>
+            <div class="btn-group" role="group">
+                {% if perms.treinamentos.change_treinamento %}
+                    <a href="{% url 'treinamentos:editar_treinamento' treinamento.pk %}" class="btn btn-primary">
+                        <i class="bi bi-pencil-square me-1"></i> Editar Treinamento
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-body-tertiary">
+                    <h5 class="mb-0"><i class="bi bi-info-circle-fill me-2"></i>Informações Gerais</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">Tipo de Curso</dt>
+                        <dd class="col-sm-8">{{ treinamento.tipo_curso }}</dd>
+
+                        <dt class="col-sm-4">Data de Início</dt>
+                        <dd class="col-sm-8">{{ treinamento.data_inicio|date:"d/m/Y H:i" }}</dd>
+
+                        <dt class="col-sm-4">Data de Vencimento</dt>
+                        <dd class="col-sm-8">{{ treinamento.data_vencimento|date:"d/m/Y"|default:"N/A" }}</dd>
+
+                        <dt class="col-sm-4">Duração</dt>
+                        <dd class="col-sm-8">{{ treinamento.duracao }} horas</dd>
+
+                        <dt class="col-sm-4">Local</dt>
+                        <dd class="col-sm-8">{{ treinamento.local }}</dd>
+
+                        <dt class="col-sm-4">Responsável</dt>
+                        <dd class="col-sm-8">{{ treinamento.responsavel|default:"Não definido" }}</dd>
+
+                        <dt class="col-sm-4">Palestrante</dt>
+                        <dd class="col-sm-8">{{ treinamento.palestrante|default:"Não definido" }}</dd>
+                    </dl>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-body-tertiary">
+                    <h5 class="mb-0"><i class="bi bi-people-fill me-2"></i>Lista de Participantes</h5>
+                </div>
+                <div class="card-body">
+                    {% if participantes %}
+                        <div class="table-responsive">
+                            <table class="table table-hover table-striped align-middle">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 50%;">Funcionário</th> <th class="text-center">Presença</th>
+                                        <th class="text-center">Aproveitamento</th>
+                                        <th class="text-center">Certificado</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for participante in participantes %}
+                                    <tr>
+                                        <td>
+                                            {% with nome_display=participante.funcionario.get_full_name|default:participante.funcionario.username %}
+                                            <div class="d-flex align-items-center">
+                                                <img src="https://ui-avatars.com/api/?name={{ nome_display|urlencode }}&background=random&color=fff" 
+                                                    alt="Avatar de {{ nome_display }}" 
+                                                    class="user-avatar">
+                                                <div class="user-info">
+                                                <div class="user-name">{{ nome_display }}</div>
+                                                <div class="user-role">{{ participante.funcionario.cargo.nome|default:participante.funcionario.username }}</div>
+                                                </div>
+                                            </div>
+                                            {% endwith %}
+                                        </td>
+                                        <td class="text-center">
+                                            {% if participante.presente %}
+                                                <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                                            {% else %}
+                                                <i class="bi bi-x-circle-fill text-danger fs-5"></i>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-center">{{ participante.nota_avaliacao|default:"-" }}%</td>
+                                        
+                                        <td class="text-center align-middle">
+                                            {% if participante.certificado_emitido %}
+                                                <i class="bi bi-patch-check-fill text-primary fs-5" 
+                                                data-bs-toggle="tooltip" title="Certificado já emitido"></i>
+                                            {% else %}
+                                                {% if treinamento.status == 'F' and participante.presente %}
+                                                    <a href="{% url 'treinamentos:gerar_certificado_participante' pk=participante.pk %}" 
+                                                    class="btn btn-sm btn-primary" 
+                                                    target="_blank"
+                                                    data-bs-toggle="tooltip" title="Gerar Certificado PDF">
+                                                        <i class="bi bi-file-earmark-pdf-fill"></i> Gerar
+                                                    </a>
+                                                {% else %}
+                                                    <i class="bi bi-circle text-secondary fs-5"
+                                                    data-bs-toggle="tooltip" title="Certificado não disponível"></i>
+                                                {% endif %}
+                                            {% endif %}
+                                        </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4 text-muted">
+                            <p><i class="bi bi-person-x fs-2"></i></p>
+                            <p class="mb-0">Nenhum participante registrado neste treinamento.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="summary-panel">
+                <div class="summary-header">
+                    <i class="bi bi-clipboard-data-fill"></i>
+                    <h3>Resumo do Treinamento</h3>
+                </div>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item">
+                        <div class="d-flex justify-content-between">
+                            <span>Status</span>
+                            {# ----- CORREÇÃO APLICADA AQUI ----- #}
+                            <span class="badge 
+                                {% if treinamento.status == 'P' %}text-bg-info
+                                {% elif treinamento.status == 'A' %}text-bg-primary
+                                {% elif treinamento.status == 'F' %}text-bg-success
+                                {% elif treinamento.status == 'C' %}text-bg-danger
+                                {% else %}text-bg-secondary{% endif %}">
+                                {{ treinamento.get_status_display }}
+                            </span>
+                        </div>
+                    </li>
+                    <li class="list-group-item">
+                        <span>Participantes Previstos</span>
+                        <span class="fw-bold">{{ treinamento.participantes_previstos }}</span>
+                    </li>
+                    <li class="list-group-item">
+                        <span>Participantes Registrados</span>
+                        <span class="fw-bold">{{ participantes.count }}</span>
+                    </li>
+                    <li class="list-group-item">
+                        <span>Custo Total</span>
+                        <span class="fw-bold">R$ {{ treinamento.custo|floatformat:2 }}</span>
+                    </li>
+                </ul>
+                <div class="summary-footer">
+                    <p><strong>Descrição:</strong></p>
+                    <p class="mb-0">{{ treinamento.descricao|linebreaksbr|default:"Nenhuma descrição fornecida." }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
