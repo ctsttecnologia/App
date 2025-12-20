@@ -46,9 +46,6 @@ urlpatterns = [
     path('core/', include('core.urls')),
     path('controle_de_telefone/', include('controle_de_telefone.urls')),
     path('select2/', include('django_select2.urls')),
-    ####path('chat/', include('chat.urls')),
-    path('arquivos/', include('arquivos.urls')),
-    path('documentos/', include('documentos.urls', namespace='documentos')),
 
     # Isso permite usar o namespace "dashboard:..."
     path('dashboard/', include('dashboard.urls')),

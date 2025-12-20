@@ -190,10 +190,10 @@ class Treinamento(models.Model):
     # Adicione esta linha ao seu modelo.
     # 'documentos.Documento' = app_label.ModelName
     
-    documentos = GenericRelation(
-        'documentos.Documento',
-        related_query_name='documento' # <--- O argumento vai aqui
-    )
+    #documentos = GenericRelation(
+    #    'documentos.Documento',
+    #    related_query_name='documento' # <--- O argumento vai aqui
+    #)
 
     class Meta:
         db_table = 'treinamento'

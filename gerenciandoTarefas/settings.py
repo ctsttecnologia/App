@@ -135,8 +135,6 @@ INSTALLED_APPS = [
     'ata_reuniao',
     'ferramentas',
     'controle_de_telefone',
-    'arquivos',
-    'documentos',
     #'api', 
 ]
 

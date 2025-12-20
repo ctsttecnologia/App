@@ -60,11 +60,7 @@
                                     {# Se a URL contém uma barra '/', assume que é um link direto (ex: /admin/) #}
                                     {# Caso contrário, tenta resolver o nome da URL do Django (ex: app:view) #}
                                     
-                                    {% if '/' in link.url %}
-                                        <a href="{{ link.url }}" class="card-link">{{ link.text }}</a>
-                                    {% else %}
-                                        <a href="{% url link.url %}" class="card-link">{{ link.text }}</a>
-                                    {% endif %}
+                                    
                                     
                                 {% else %}
                                     <span class="card-link disabled">{{ link.text }} (em breve)</span>
