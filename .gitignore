@@ -1,7 +1,5 @@
 # Django
 *.log
-.settings
-settings.py
 
 # Python
 __pycache__/
